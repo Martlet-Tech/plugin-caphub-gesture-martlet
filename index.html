@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gesture — CapaHub</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif; background: #f5f5f5; color: #333; padding: 20px; }
+.card { background: #fff; border-radius: 10px; box-shadow: 0 1px 8px rgba(0,0,0,0.08); padding: 24px; margin-bottom: 16px; }
+h1 { font-size: 20px; font-weight: 600; }
+.version { color: #999; font-size: 12px; margin-bottom: 12px; }
+.desc { color: #666; font-size: 13px; line-height: 1.6; margin-bottom: 12px; }
+hr { border: none; border-top: 1px solid #eee; margin: 16px 0; }
+h2 { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+.btn { display: inline-block; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; background: #e8e8e8; color: #333; margin-right: 6px; margin-bottom: 6px; }
+.btn-primary { background: #0066CC; color: #fff; }
+.btn-danger { background: #CC3333; color: #fff; }
+.btn:active { opacity: 0.8; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eee; }
+th { font-weight: 600; color: #888; font-size: 12px; }
+td input { border: 1px solid #ddd; border-radius: 4px; padding: 4px 8px; font-size: 13px; width: 120px; font-family: "Cascadia Code", "Consolas", monospace; }
+td code { background: #f0f0f0; padding: 2px 6px; border-radius: 3px; font-size: 12px; }
+#log { background: #f8f8f8; border-radius: 6px; padding: 10px; font-size: 12px; font-family: "Cascadia Code", "Consolas", monospace; max-height: 200px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; margin-top: 10px; color: #555; }
+</style>
+</head>
+<body>
+
+<div class="card">
+    <h1>Mouse Gesture</h1>
+    <div class="version">v0.1.0 — CapaHub Plugin</div>
+    <div class="desc">
+        Hold right mouse button and draw a shape. Release to trigger action.
+        Supports 8 directions + circle.
+        Gestures saved to <code>ctx.storage</code>. Press <kbd>Ctrl+Shift+V</kbd> to open clipboard picker.
+    </div>
+
+    <hr>
+
+    <h2>Gesture → Keys</h2>
+    <p style="font-size:12px;color:#666;margin-bottom:8px">
+        Syntax: <code>^c</code> (Ctrl+C), <code>{Enter}</code>, or plain text.
+        <br>Directions: R L U D UR UL DR DL Circle
+    </p>
+    <table>
+        <tr><th>Gesture</th><th>Keys</th><th></th></tr>
+        <tr><td><code>R (→)</code></td><td><input id="gR" value="^c"></td></tr>
+        <tr><td><code>L (←)</code></td><td><input id="gL" value="^z"></td></tr>
+        <tr><td><code>D (↓)</code></td><td><input id="gD" value="{Enter}"></td></tr>
+        <tr><td><code>U (↑)</code></td><td><input id="gU" value="{Escape}"></td></tr>
+        <tr><td><code>UR (↗)</code></td><td><input id="gUR" value="^v"></td></tr>
+        <tr><td><code>UL (↖)</code></td><td><input id="gUL" value=""></td></tr>
+        <tr><td><code>DR (↘)</code></td><td><input id="gDR" value=""></td></tr>
+        <tr><td><code>DL (↙)</code></td><td><input id="gDL" value=""></td></tr>
+        <tr><td><code>Circle</code></td><td><input id="gCircle" value="^a"></td></tr>
+    </table>
+
+    <div style="margin-top:10px">
+        <button class="btn btn-primary" id="btnSave">Save</button>
+        <button class="btn btn-danger" id="btnReset">Reset Defaults</button>
+    </div>
+
+    <hr>
+
+    <h2>Bridge Log</h2>
+    <div id="log">// Messages from Rust appear here</div>
+</div>
+
+<script>
+var log = document.getElementById("log");
+
+function logMsg(msg, cls) {
+    var line = document.createElement("div");
+    line.className = cls || "";
+    line.textContent = "> " + msg;
+    log.appendChild(line);
+    log.scrollTop = log.scrollHeight;
+}
+
+function postToRust(action, data) {
+    var msg = JSON.stringify({ action: action, data: data || {} });
+    logMsg("postMessage: " + msg, "info");
+    try {
+        window.chrome.webview.postMessage(msg);
+    } catch (e) {
+        logMsg("postMessage failed: " + e, "err");
+    }
+}
+
+document.getElementById("btnSave").onclick = function() {
+    var map = {};
+    var ids = ["gR","gL","gD","gU","gUR","gUL","gDR","gDL","gCircle"];
+    var names = ["R","L","D","U","UR","UL","DR","DL","Circle"];
+    for (var i = 0; i < ids.length; i++) {
+        var val = document.getElementById(ids[i]).value.trim();
+        if (val) map[names[i]] = val;
+    }
+    postToRust("gesture.save_map", map);
+};
+
+document.getElementById("btnReset").onclick = function() {
+    var def = {R:"^c",L:"^z",D:"{Enter}",U:"{Escape}",UR:"^v",Circle:"^a"};
+    var ids = ["gR","gL","gD","gU","gUR","gUL","gDR","gDL","gCircle"];
+    var names = ["R","L","D","U","UR","UL","DR","DL","Circle"];
+    for (var i = 0; i < ids.length; i++) {
+        document.getElementById(ids[i]).value = def[names[i]] || "";
+    }
+};
+
+window.chrome.webview.addEventListener("message", function(e) {
+    logMsg("received: " + JSON.stringify(e.data), "ok");
+});
+
+logMsg("WebView2 initialized. Ready.", "ok");
+</script>
+
+</body>
+</html>

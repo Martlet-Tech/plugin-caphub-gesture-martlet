@@ -1,0 +1,14 @@
+[plugin]
+name = "gesture"
+version = "0.1.0"
+description = "Mouse gesture recognition — hold right button, draw a shape, trigger action"
+
+[hooks]
+mouse = true
+
+[capabilities]
+input = true
+
+[events]
+subscribes = ["mouse.down", "mouse.move", "mouse.up", "plugin.action"]
+publishes = []
