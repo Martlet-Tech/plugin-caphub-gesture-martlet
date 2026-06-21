@@ -5,11 +5,12 @@ description = "Mouse gesture recognition — hold right button, draw a shape, tr
 
 [hooks]
 mouse = true
+keyboard = true
 
 [capabilities]
 input = true
 overlay = true
 
 [events]
-subscribes = ["mouse.down", "mouse.move", "mouse.up", "plugin.action"]
+subscribes = ["mouse.down", "mouse.move", "mouse.up", "keyboard.down", "keyboard.up", "plugin.action"]
 publishes = []

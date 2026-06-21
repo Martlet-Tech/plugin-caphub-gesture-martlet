@@ -1,6 +1,19 @@
 // ── Gesture Plugin — $P + Direction ────────────────────────
 
 var tracking = false, points = [], gesture_map = {}, overlay_handle = 0;
+var modifiers = { ctrl: false, shift: false, alt: false };
+
+// Track modifier keys
+function on_keyboard_down(e) {
+    if (e.vk === 162 || e.vk === 163) modifiers.ctrl = true;
+    if (e.vk === 160 || e.vk === 161) modifiers.shift = true;
+    if (e.vk === 164 || e.vk === 165) modifiers.alt = true;
+}
+function on_keyboard_up(e) {
+    if (e.vk === 162 || e.vk === 163) modifiers.ctrl = false;
+    if (e.vk === 160 || e.vk === 161) modifiers.shift = false;
+    if (e.vk === 164 || e.vk === 165) modifiers.alt = false;
+}
 
 ctx.log("info", "gesture plugin started");
 
