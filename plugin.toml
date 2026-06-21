@@ -8,6 +8,7 @@ mouse = true
 
 [capabilities]
 input = true
+overlay = true
 
 [events]
 subscribes = ["mouse.down", "mouse.move", "mouse.up", "plugin.action"]

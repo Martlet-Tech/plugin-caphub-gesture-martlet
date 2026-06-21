@@ -1,6 +1,6 @@
 // ── Gesture Plugin — $P + Direction ────────────────────────
 
-var tracking = false, points = [], gesture_map = {};
+var tracking = false, points = [], gesture_map = {}, overlay_handle = 0;
 
 ctx.log("info", "gesture plugin started");
 
@@ -16,17 +16,32 @@ ctx.log("info", "gesture plugin started");
     ctx.storage.set("gesture_map", JSON.stringify(gesture_map));
 })();
 
-function on_mouse_down(e) { if(e.button==="Right"){tracking=true;points=[{x:e.x,y:e.y}];} }
-function on_mouse_move(e) { if(!tracking)return;var l=points[points.length-1];if(Math.abs(e.x-l.x)<4&&Math.abs(e.y-l.y)<4)return;points.push({x:e.x,y:e.y}); }
+function on_mouse_down(e) {
+    if(e.button!=="Right")return;
+    tracking=true;points=[{x:e.x,y:e.y}];
+    // Create fullscreen transparent overlay for gesture trail
+    var r = ctx.overlay.cmd(JSON.stringify({cmd:"create",x:0,y:0,w:1920,h:1080}));
+    overlay_handle = parseInt(r) || 0;
+    if(overlay_handle) ctx.log("debug","overlay created: "+overlay_handle);
+}
+
+function on_mouse_move(e) {
+    if(!tracking)return;
+    var l=points[points.length-1];
+    if(Math.abs(e.x-l.x)<4&&Math.abs(e.y-l.y)<4)return;
+    if(overlay_handle){
+        ctx.overlay.cmd(JSON.stringify({cmd:"draw_line",h:overlay_handle,x1:l.x,y1:l.y,x2:e.x,y2:e.y,color:0xFF0000,thickness:3}));
+    }
+    points.push({x:e.x,y:e.y});
+}
 
 function on_mouse_up(e) {
     if(!tracking)return;tracking=false;
+    if(overlay_handle){ctx.overlay.cmd(JSON.stringify({cmd:"destroy",h:overlay_handle}));overlay_handle=0;}
     if(points.length<5){ctx.log("debug","gesture: too few points ("+points.length+")");points=[];return;}
-    var g = recognize(points); points=[];
-    if(!g){ctx.log("debug","gesture: no match");return;}
-    var keys=gesture_map[g];
-    if(keys){ctx.log("info","gesture "+g+" -> "+keys);ctx.input.sendKeys(keys);}
-    else ctx.log("info","gesture "+g+" (no action mapped)");
+    var g=recognize(points);points=[];
+    if(g){var keys=gesture_map[g];if(keys){ctx.log("info","gesture "+g+" -> "+keys);ctx.input.sendKeys(keys);}else ctx.log("info","gesture "+g+" (no action mapped)");}
+    else ctx.log("debug","gesture: no match");
 }
 
 // ── $P Recognizer ──────────────────────────────────────────
